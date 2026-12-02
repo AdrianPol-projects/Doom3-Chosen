@@ -91,6 +91,7 @@ struct version_s {
 void Chosen_EngineInit( void );
 void Chosen_EngineFrame( void );
 void Chosen_EngineShutdown( void );
+void Chosen_PatchMainMenu( void );
 
 idCVar com_version( "si_version", version.string, CVAR_SYSTEM|CVAR_ROM|CVAR_SERVERINFO, "engine version" );
 idCVar com_skipRenderer( "com_skipRenderer", "0", CVAR_BOOL|CVAR_SYSTEM, "skip the renderer completely" );
@@ -3358,6 +3359,9 @@ void idCommonLocal::InitGame( void ) {
 		DebuggerServerInit( );
 
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04351" ) );
+
+	// Doom 3 Chosen: the main menu with its ONLINE window (Chosen.cpp)
+	Chosen_PatchMainMenu();
 
 	// init the session
 	session->Init();

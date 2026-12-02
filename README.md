@@ -16,6 +16,29 @@ and the relay lets nobody in without it. Share the password only with friends, n
 Unzip, copy the `base` folder of your Doom 3 (Steam, GOG: `pak000.pk4` ... `pak008.pk4`; for
 Resurrection of Evil also `d3xp`) next to `dhewm3`, and start it. Single player is unchanged.
 
+### The ONLINE window in the main menu (how it works)
+
+Doom 3 draws its menus from \`guis/mainmenu.gui\` inside the game's own \`pak*.pk4\` files. Those are id
+Software's files, so Doom 3 Chosen can't ship a changed copy, and it never changes your game files.
+Instead, **every time it starts** (before the menu loads) it:
+
+1. reads \`guis/mainmenu.gui\` from **your own** Doom 3 (or Resurrection of Evil) files,
+2. adds an **ONLINE** button (top right) and the ONLINE window to the end of the menu's Desktop window,
+3. saves that as a separate file in your **save folder**: \`<save folder>/base/guis/mainmenu.gui\`
+   (Windows: \`Documents/My Games/dhewm3\`, Linux: \`~/.local/share/dhewm3\`). Doom 3 reads loose files
+   in the save folder before its pk4 files, so this copy is the menu you see.
+
+If the file is already there for this version, nothing is written. To get the original menu back, set
+\`online_menu 0\` in the console (the copy is deleted at the next start) or delete that file. When the
+save folder is the game folder (some portable setups) a loose file can't win over the pk4 files: the
+window is left out and the console works as below. It is drawn in Doom 3's own menu style but is new
+work; with other mods' menus it is added the same way.
+
+The window has the lobby password (required), lobby name, map and players, **HOST A LOBBY**, **FIND
+LOBBIES**, **LEAVE**, the lobby list (click one to join) and the last message.
+
+### The console
+
 In the console (Ctrl+Alt+~):
 
 ```
@@ -35,8 +58,8 @@ open ports. Doom 3 lets players in only while the server waits or between maps, 
 > one of every Chosen port (tested against a real relay, `neo/chosen/test`); nobody has played Doom 3
 > Chosen online yet.
 
-**Not in it:** bots (Doom 3 has none and its game code would need a whole bot system), Android, an
-ONLINE menu page (console only), the dashboard's scores.
+**Not in it:** bots (Doom 3 has none and its game code would need a whole bot system), Android, the
+dashboard's scores.
 
 ## Licenses
 
