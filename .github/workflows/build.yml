@@ -1,0 +1,87 @@
+name: Builds
+
+# Doom 3 Chosen: Windows x64 and Linux x86_64 as artifacts; a v* tag makes a release.
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libsdl2-dev libopenal-dev libcurl4-openssl-dev cmake ninja-build
+      - name: Build
+        run: |
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DDEDICATED=ON -S neo -B build
+          cmake --build build
+      - name: Package
+        run: |
+          D=out/Doom3Chosen
+          mkdir -p $D/base $D/d3xp
+          cp build/dhewm3 build/dhewm3ded build/base.so build/d3xp.so $D/
+          cp base/gamepad.cfg $D/base/; cp base/gamepad-d3xp.cfg $D/d3xp/
+          cp COPYING.txt README.md Configuration.md $D/
+          tar -C out -czf Doom3Chosen-linux-x64.tar.gz Doom3Chosen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doom3-chosen-linux-x64
+          path: Doom3Chosen-linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: dhewm3-libs (SDL2, OpenAL, cURL)
+        run: |
+          cd ..
+          curl -fsSL -o dhewm3libs.zip https://codeload.github.com/dhewm/dhewm3-libs/zip/refs/heads/master
+          unzip -q dhewm3libs.zip "dhewm3-libs-master/x86_64-w64-mingw32/**" -x "dhewm3-libs-master/x86_64-w64-mingw32/share/**"
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -A x64 -DDHEWM3LIBS="../dhewm3-libs-master/x86_64-w64-mingw32/" -DDEDICATED=ON -S neo/ -B build
+          cmake --build build/ --config Release
+      - name: Package
+        run: |
+          D=out/Doom3Chosen
+          mkdir -p $D/base $D/d3xp
+          cp build/Release/dhewm3.exe build/Release/dhewm3ded.exe build/Release/base.dll build/Release/d3xp.dll $D/
+          cp ../dhewm3-libs-master/x86_64-w64-mingw32/bin/{OpenAL32.dll,SDL2.dll,libcurl-4.dll} $D/
+          cp base/gamepad.cfg $D/base/; cp base/gamepad-d3xp.cfg $D/d3xp/
+          cp COPYING.txt README.md Configuration.md $D/
+          cd out && 7z a ../Doom3Chosen-windows-x64.zip Doom3Chosen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doom3-chosen-windows-x64
+          path: Doom3Chosen-windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
