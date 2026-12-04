@@ -73,9 +73,33 @@ jobs:
           path: Doom3Chosen-windows-x64.zip
           if-no-files-found: error
 
+  # the web version (d3wasm, web/d3wasm; the relay serves it at /play/)
+  web:
+    name: Web (WebAssembly)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 2.0.34
+      - name: Build
+        run: |
+          sudo apt-get update && sudo apt-get install -y zip
+          emcmake cmake -S web/d3wasm/neo -B build/web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/web -j4
+          ls -la build/web
+          VERSION=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' neo/framework/Chosen.cpp)
+          sh web/launcher/build-site. "$PWD/out/web" web/game.js "$VERSION" "$PWD/Doom3Chosen-$VERSION-web.zip" \
+            build/web/d3wasm.js build/web/d3wasm.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doom3-chosen-web
+          path: Doom3Chosen-*-web.zip
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows]
+    needs: [windows, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write

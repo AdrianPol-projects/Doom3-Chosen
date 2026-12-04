@@ -39,7 +39,15 @@ std::chrono::steady_clock::time_point stepStart, nextStats;
 
 std::string version(void) { return std::string(E.name) + " " + E.version; }
 
-const char *serverAddress(void) { return server.empty() ? (E.publicServer ? E.publicServer : "") : server.c_str(); }
+const char *serverAddress(void)
+{
+#ifdef __EMSCRIPTEN__
+    // in the browser an empty server is the relay this page came from (netrelay.cpp asks the page)
+    if (server.empty())
+        return "";
+#endif
+    return server.empty() ? (E.publicServer ? E.publicServer : "") : server.c_str();
+}
 
 void say(const char *fmt, ...)
 {
@@ -113,11 +121,13 @@ void fail(const char *pzWhy)
 
 void start(int action)
 {
+#ifndef __EMSCRIPTEN__
     if (!serverAddress()[0])
     {
         say("no server: set one with  online_server <address>");
         return;
     }
+#endif
     if (nStep == kStepHost || nStep == kStepClient)
     {
         say("already in a lobby; online_leave first");
