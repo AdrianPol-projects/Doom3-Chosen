@@ -15,11 +15,22 @@
 //   folder(path)   optional: the folder a picked file belongs in (for files picked without folders)
 //   extra          [{ url: "zz-chosen.pk3", path: "/quake3/baseq3/zz-chosen.pk3" }] - from the server
 //   args           ["+set", "fs_basepath", "/quake3", ...], or argsFor(files): from the player's files
+//   joinArgs(name) optional: the options that join an online lobby (default "+online_join name"); the
+//                  server's page links a lobby as play/?join=<lobby name>
 //   help           HTML: which files to pick
 
 'use strict';
 
 var G = window.CHOSEN_GAME;
+
+// play/?join=<lobby>: straight into that online lobby (the server's page links lobbies this way)
+function joinArgs() {
+    var name = new URLSearchParams(location.search).get('join');
+    if (!name) return [];
+    name = name.replace(/[^A-Za-z0-9 _.\-]/g, '').slice(0, 24);
+    if (!name) return [];
+    return G.joinArgs ? G.joinArgs(name) : ['+online_join', name];
+}
 var DB_NAME = 'chosen-' + G.id;
 
 function $(id) { return document.getElementById(id); }
@@ -132,7 +143,7 @@ $('play').onclick = async function () {
         document.documentElement.requestFullscreen().catch(function () {});
     factory({
         canvas: canvas,
-        arguments: G.argsFor ? G.argsFor(keys) : (G.args || []),
+        arguments: (G.argsFor ? G.argsFor(keys) : (G.args || [])).concat(joinArgs()),
         notbloodServer: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
         locateFile: function (file) { return file + '?v=__BUILD__'; },
         print: function (s) { console.log(s); },

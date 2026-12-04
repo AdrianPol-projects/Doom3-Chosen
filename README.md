@@ -16,6 +16,29 @@ and the relay lets nobody in without it. Share the password only with friends, n
 Unzip, copy the `base` folder of your Doom 3 (Steam, GOG: `pak000.pk4` ... `pak008.pk4`; for
 Resurrection of Evil also `d3xp`) next to `dhewm3`, and start it. Single player is unchanged.
 
+## Public online lobbies
+
+Anybody can play online, with no account, no key and no port forwarding: the public server
+**[doom3.pi-mole.com](https://doom3.pi-mole.com/)** keeps a list of lobbies that everyone sees and can join. Desktop and browser players play
+together (everybody needs the same version).
+
+- **Host a lobby:** main menu › **ONLINE** › HOST A LOBBY (or the console: `online_host "name" [map] [players]`; bots: `addbot`). In a web browser: open **https://doom3.pi-mole.com/play/**, pick your game files once
+  (they stay in the browser), then host the same way.
+- **Join a lobby:** main menu › ONLINE › FIND LOBBIES, then click a lobby (or `online_join "name"`). Or open **https://doom3.pi-mole.com/**, the live page with every lobby, and click
+  **Join in browser** under one: the game starts in the browser and goes straight into that lobby.
+- **Lobby settings** (the host):
+  - **Password** (optional): makes the lobby private: only players who type the same password get in.
+  - **Join during game:** *anybody* can join the running game, *the host lets them in* (each player waits until
+    you answer: the ONLINE window's *LET ... IN* / *NO* buttons, or `online_allow` / `online_deny`), or *locked* (nobody new gets in).
+    The ONLINE window's *Join during game* button switches it; console: `online_join_policy open|ask|closed`.
+- **Limits:** the server is a small Raspberry Pi, so it runs at most **4 public lobbies of this game at once**
+  (and a limited number of players). When they are all taken, a new lobby says the server is busy: try again later.
+  Whoever has the server's **key** (`online_key KEY`) can always host and connect, even when the public slots are full.
+
+**Careful:** Doom 3's own multiplayer code (from 2004) was never made safe against players who attack it on
+purpose. Public lobbies are open to strangers; with people you don't trust, use a password.
+
+
 ### The ONLINE window in the main menu (how it works)
 
 Doom 3 draws its menus from `guis/mainmenu.gui` inside the game's own `pak*.pk4` files. Those are id

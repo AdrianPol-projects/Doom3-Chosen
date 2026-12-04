@@ -2,14 +2,15 @@
 Doom 3 Chosen: lobbies through the Chosen relay server (MIT license, see neo/chosen/LICENSE).
 The lobby logic is neo/chosen/chosen_online.cpp, shared with the other Chosen ports.
 
-Doom 3's multiplayer code is not safe against malicious players (see README.md): so Doom 3 Chosen
-only has PRIVATE lobbies. Hosting and joining need online_password, which only the friends you
-trust know; the relay lets nobody in without it.
+Lobbies are public: anybody can find and join them (in the game's ONLINE window, the console or the
+server's web page). A password makes a lobby private. Doom 3's own multiplayer code was never hardened
+against malicious players (see README.md).
 
 Console:
-  online_password PW        required: the host and every player set the same
   online_host "name" [map] [players]   opens the lobby and starts a deathmatch server
   online_join "name"        joins it through the relay (no port forwarding)
+  online_password PW        optional: a private lobby (the host and every player set the same)
+  online_join_policy open|ask|closed   who may join the running game; online_allow / online_deny answer
   online_list, online_say text, online_leave, online_status
   online_server ADDRESS, online_key KEY   your own relay (empty: the public doom3.pi-mole.com)
 */
@@ -27,12 +28,12 @@ Console:
 #include "chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Doom 3 Chosen"
-#define CHOSEN_VERSION "1.4"
+#define CHOSEN_VERSION "1.5"
 #define CHOSEN_PUBLIC_SERVER "doom3.pi-mole.com"
 
 static idCVar online_server( "online_server", "", CVAR_SYSTEM | CVAR_ARCHIVE, "relay server for online lobbies (empty: " CHOSEN_PUBLIC_SERVER ")" );
 static idCVar online_key( "online_key", "", CVAR_SYSTEM | CVAR_ARCHIVE, "key of the relay server" );
-static idCVar online_password( "online_password", "", CVAR_SYSTEM, "password of the private lobby (required)" );
+static idCVar online_password( "online_password", "", CVAR_SYSTEM, "password of a private lobby (empty: public)" );
 
 static void Chosen_Print( const char *line ) {
 	common->Printf( "%s\n", line );
@@ -84,11 +85,7 @@ static void Chosen_Command_f( const idCmdArgs &args ) {
 	int argc = args.Argc();
 	idStr cmd = args.Argv( 0 );
 
-	if ( ( cmd == "online_host" || cmd == "online_join" ) && !online_password.GetString()[0] ) {
-		common->Printf( "Doom 3's multiplayer code is not safe with strangers: Doom 3 Chosen only has private lobbies.\n"
-			"Set the same  online_password  as your friends first, and only play with people you trust.\n" );
-		return;
-	}
+	// public lobbies; a password makes one private
 	if ( argc > 16 ) {
 		argc = 16;
 	}
@@ -111,7 +108,8 @@ void Chosen_EngineInit( void ) {
 		CHOSEN_NAME, CHOSEN_VERSION, CHOSEN_PUBLIC_SERVER, "game/mp/d3dm1", 8,
 		Chosen_Print, Chosen_PlayerName, Chosen_GameDir, Chosen_GamePort, Chosen_HostStart, Chosen_ConnectTo, NULL, NULL,
 	};
-	static const char *const commands[] = { "online_host", "online_join", "online_list", "online_say", "online_leave", "online_status" };
+	static const char *const commands[] = { "online_host", "online_join", "online_list", "online_say", "online_leave", "online_status",
+		"online_join_policy", "online_allow", "online_deny" };
 
 	Chosen_Init( &engine );
 	for ( int i = 0; i < (int)( sizeof( commands ) / sizeof( commands[0] ) ); i++ ) {
@@ -121,6 +119,7 @@ void Chosen_EngineInit( void ) {
 	cmdSystem->AddCommand( "kickbots", Chosen_KickBots_f, CMD_FL_SYSTEM, "the bots leave the game" );
 	// the main menu's ONLINE window runs these
 	cmdSystem->AddCommand( "online_menu_host", Chosen_MenuHost_f, CMD_FL_SYSTEM, "host a lobby with the ONLINE window's settings" );
+	cmdSystem->AddCommand( "online_policy_next", Chosen_PolicyNext_f, CMD_FL_SYSTEM, "the ONLINE window's join policy button" );
 	for ( int i = 0; i < kMenuLobbies; i++ ) {
 		cmdSystem->AddCommand( va( "online_join%d", i ), Chosen_MenuJoin_f, CMD_FL_SYSTEM, "join a lobby of the ONLINE window's list" );
 	}
@@ -165,8 +164,8 @@ static const char kMenuGui[] =
 	"	backcolor 0, 0, 0, 0.92\n"
 	"	bordersize 1\n"
 	"	bordercolor 1, 0.5, 0.1, 1\n"
-	"	windowDef ChosenTitle { rect 10, 6, 460, 24 text \"ONLINE LOBBIES  (private: friends you trust only)\" textscale 0.3 forecolor 1, 0.7, 0.3, 1 }\n"
-	"	windowDef ChosenL1 { rect 10, 36, 110, 20 text \"Password\" textscale 0.25 forecolor 1, 1, 1, 1 }\n"
+	"	windowDef ChosenTitle { rect 10, 6, 460, 24 text \"ONLINE LOBBIES  (public; a password makes yours private)\" textscale 0.3 forecolor 1, 0.7, 0.3, 1 }\n"
+	"	windowDef ChosenL1 { rect 10, 36, 110, 20 text \"Password (opt.)\" textscale 0.25 forecolor 1, 1, 1, 1 }\n"
 	"	editDef ChosenPassword { rect 130, 36, 330, 20 cvar \"online_password\" liveUpdate 1 maxchars 24 textscale 0.25 forecolor 1, 1, 1, 1 backcolor 0.2, 0.2, 0.2, 1 }\n"
 	"	windowDef ChosenL2 { rect 10, 60, 110, 20 text \"Lobby\" textscale 0.25 forecolor 1, 1, 1, 1 }\n"
 	"	editDef ChosenName { rect 130, 60, 330, 20 cvar \"online_lobbyname\" liveUpdate 1 maxchars 24 textscale 0.25 forecolor 1, 1, 1, 1 backcolor 0.2, 0.2, 0.2, 1 }\n"
@@ -174,6 +173,8 @@ static const char kMenuGui[] =
 	"	editDef ChosenMap { rect 130, 84, 330, 20 cvar \"online_map\" liveUpdate 1 maxchars 40 textscale 0.25 forecolor 1, 1, 1, 1 backcolor 0.2, 0.2, 0.2, 1 }\n"
 	"	windowDef ChosenL4 { rect 10, 108, 110, 20 text \"Players\" textscale 0.25 forecolor 1, 1, 1, 1 }\n"
 	"	editDef ChosenPlayers { rect 130, 108, 60, 20 cvar \"online_players\" liveUpdate 1 maxchars 2 numeric 1 textscale 0.25 forecolor 1, 1, 1, 1 backcolor 0.2, 0.2, 0.2, 1 }\n"
+	"	windowDef ChosenPolicy { rect 210, 108, 250, 20 bordersize 1 bordercolor 1, 0.5, 0.1, 1 text \"gui::online_policy\" textscale 0.22 textalign 1 forecolor 1, 1, 1, 1\n"
+	"		onAction { set \"cmd\" \"exec online_policy_next\" ; } }\n"
 	"	windowDef ChosenHost { rect 10, 140, 140, 22 bordersize 1 bordercolor 1, 0.5, 0.1, 1 text \"HOST A LOBBY\" textscale 0.25 textalign 1 forecolor 1, 1, 1, 1\n"
 	"		onAction { set \"cmd\" \"exec online_menu_host\" ; } }\n"
 	"	windowDef ChosenFind { rect 170, 140, 140, 22 bordersize 1 bordercolor 1, 0.5, 0.1, 1 text \"FIND LOBBIES\" textscale 0.25 textalign 1 forecolor 1, 1, 1, 1\n"
@@ -186,7 +187,11 @@ static const char kMenuGui[] =
 	"	windowDef ChosenLobby3 { rect 10, 240, 460, 20 text \"gui::online_lobby3\" textscale 0.25 forecolor 0.8, 0.9, 1, 1 onAction { set \"cmd\" \"exec online_join3\" ; } }\n"
 	"	windowDef ChosenLobby4 { rect 10, 262, 460, 20 text \"gui::online_lobby4\" textscale 0.25 forecolor 0.8, 0.9, 1, 1 onAction { set \"cmd\" \"exec online_join4\" ; } }\n"
 	"	windowDef ChosenLobby5 { rect 10, 284, 460, 20 text \"gui::online_lobby5\" textscale 0.25 forecolor 0.8, 0.9, 1, 1 onAction { set \"cmd\" \"exec online_join5\" ; } }\n"
-	"	windowDef ChosenState { rect 10, 316, 460, 40 text \"gui::online_state\" textscale 0.22 forecolor 1, 1, 0.6, 1 }\n"
+	"	windowDef ChosenState { rect 10, 306, 460, 20 text \"gui::online_state\" textscale 0.22 forecolor 1, 1, 0.6, 1 }\n"
+	"	windowDef ChosenAllow { rect 10, 330, 110, 22 bordersize 1 bordercolor 0.3, 1, 0.3, 1 text \"gui::online_allow\" textscale 0.22 textalign 1 forecolor 1, 1, 1, 1\n"
+	"		onAction { set \"cmd\" \"exec online_allow\" ; } }\n"
+	"	windowDef ChosenDeny { rect 130, 330, 110, 22 bordersize 1 bordercolor 1, 0.3, 0.3, 1 text \"gui::online_deny\" textscale 0.22 textalign 1 forecolor 1, 1, 1, 1\n"
+	"		onAction { set \"cmd\" \"exec online_deny\" ; } }\n"
 	"	windowDef ChosenClose { rect 370, 352, 100, 22 bordersize 1 bordercolor 1, 0.5, 0.1, 1 text \"CLOSE\" textscale 0.25 textalign 1 forecolor 1, 1, 1, 1\n"
 	"		onAction { set \"ChosenOnline::visible\" \"0\" ; } }\n"
 	"}\n";
@@ -262,6 +267,12 @@ static void Chosen_MenuHost_f( const idCmdArgs &args ) {
 		idMath::ClampInt( 2, 8, online_players.GetInteger() ) ) );
 }
 
+// the ONLINE window's join policy button: open -> ask -> closed -> open
+static void Chosen_PolicyNext_f( const idCmdArgs &args ) {
+	idStr p = Chosen_GetJoinPolicy();
+	Chosen_SetJoinPolicy( p == "open" ? "ask" : p == "ask" ? "closed" : "open" );
+}
+
 static void Chosen_MenuJoin_f( const idCmdArgs &args ) {
 	int const i = atoi( args.Argv( 0 ) + strlen( "online_join" ) );
 	if ( i >= 0 && i < kMenuLobbies && lobbyNames[i][0] ) {
@@ -276,9 +287,27 @@ static void Chosen_UpdateMenu( void ) {
 	if ( !gui ) {
 		return;
 	}
+	static idStr lastPolicy, lastRequest = "-";
+	bool changed = false;
 	if ( lastState != Chosen_State() ) {
 		lastState = Chosen_State();
 		gui->SetStateString( "online_state", lastState.c_str() );
+		changed = true;
+	}
+	if ( lastPolicy != Chosen_GetJoinPolicy() ) {
+		lastPolicy = Chosen_GetJoinPolicy();
+		gui->SetStateString( "online_policy", lastPolicy == "open" ? "Join during game: anybody" :
+			lastPolicy == "ask" ? "Join during game: I let them in" : "Join during game: locked" );
+		changed = true;
+	}
+	if ( lastRequest != Chosen_JoinRequest() ) {
+		lastRequest = Chosen_JoinRequest();
+		gui->SetStateString( "online_allow", lastRequest.Length() ? va( "LET %s IN", lastRequest.c_str() ) : "" );
+		gui->SetStateString( "online_deny", lastRequest.Length() ? "NO" : "" );
+		changed = true;
+	}
+	if ( changed ) {
+		gui->StateChanged( com_frameTime );
 	}
 	if ( lastLobbies == Chosen_Lobbies() ) {
 		return;

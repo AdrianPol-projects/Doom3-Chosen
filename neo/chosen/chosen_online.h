@@ -10,7 +10,8 @@
 
  The engine gives a few callbacks (chosen_engine_t) and forwards its console commands
  online_host / online_join / online_list / online_say / online_leave / online_status /
- online_server / online_key / online_password to Chosen_Command(). Chosen_Frame() every frame does
+ online_server / online_key / online_password / online_join_policy / online_allow / online_deny to
+ Chosen_Command(). Chosen_Frame() every frame does
  the rest; nothing here blocks.
 */
 
@@ -58,6 +59,13 @@ const char *Chosen_Lobbies(void);
 int Chosen_InLobby(void);
 /* connecting, or waiting for the server's answer (a list, a lobby being opened or joined) */
 int Chosen_Busy(void);
+
+/* who may join while the host's game runs: "open", "ask" (the host answers each player) or "closed" */
+const char *Chosen_GetJoinPolicy(void);
+void Chosen_SetJoinPolicy(const char *policy);
+/* host, policy "ask": the oldest player waiting for an answer ("" when nobody waits), and the answer */
+const char *Chosen_JoinRequest(void);
+void Chosen_AnswerJoin(int yes);
 
 /* settings (the engine saves them in its config) */
 const char *Chosen_GetServer(void);
