@@ -14,6 +14,9 @@ for f in "$@"; do cp "$f" "$SITE/"; done
 HASH=$(cat "$SITE"/* | sha256sum | cut -c1-12)
 sed -i "s/__VERSION__/$VERSION/g; s/__BUILD__/$HASH/g" "$SITE"/index.html "$SITE"/app.js "$SITE"/sw.js
 for f in "$SITE"/*.wasm "$SITE"/*.js; do gzip -9 -k -n "$f"; done
-rm -f "$ZIP"
-(cd "$SITE" && zip -q -r -9 "$ZIP" .)
+# "-": no zip (the caller puts several sites together)
+if [ "$ZIP" != "-" ]; then
+    rm -f "$ZIP"
+    (cd "$SITE" && zip -q -r -9 "$ZIP" .)
+fi
 echo "web site: $SITE -> $ZIP ($VERSION, $HASH)"

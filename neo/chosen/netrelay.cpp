@@ -1144,6 +1144,7 @@ struct WebRelay
     std::string server, key, version, error;
     std::deque<std::string> outText, inText, inMap;
     std::map<int, int> peers;  // host: remote player id -> socket towards the ENet server
+    std::map<int, int> peerPorts;  // host, web: where the game server answered each peer from
     int client = -1;           // joining player: the socket the local ENet client talks to
     uint16_t clientPeer = 0;   // ... and the ENet client's port
     int hostGamePort = 23513;
@@ -1240,9 +1241,10 @@ void webClientHandler(int s, uint16_t from, void const *data, size_t size, void 
 void webPeerHandler(int s, uint16_t from, void const *data, size_t size, void *user)
 {
     (void)s;
-    (void)from;
     if (!g_web.ws || g_web.status != kRelayOnline || size > 4095)
         return;
+    // a game server that answers from another port (NetQuake) gets this peer's next datagrams there
+    g_web.peerPorts[(int)(intptr_t)user] = from;
     uint8_t dgram[4096];
     dgram[0] = (uint8_t)(intptr_t)user;
     memcpy(dgram + 1, data, size);
@@ -1301,7 +1303,11 @@ EM_BOOL webOnMessage(int, const EmscriptenWebSocketMessageEvent *e, void *)
         {
             auto it = g_web.peers.find(e->data[0]);
             if (it != g_web.peers.end())
-                vnet_sendto(it->second, (uint16_t)g_web.hostGamePort, e->data + 1, e->numBytes - 1);
+            {
+                auto pp = g_web.peerPorts.find(it->first);
+                vnet_sendto(it->second, (uint16_t)(pp != g_web.peerPorts.end() ? pp->second : g_web.hostGamePort),
+                            e->data + 1, e->numBytes - 1);
+            }
         }
         return EM_TRUE;
     }

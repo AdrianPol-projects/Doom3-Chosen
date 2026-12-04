@@ -58,6 +58,11 @@ open ports. Doom 3 lets players in only while the server waits or between maps, 
 > one of every Chosen port (tested against a real relay, `neo/chosen/test`); nobody has played Doom 3
 > Chosen online yet.
 
+**In a web browser:** every Doom 3 Chosen server (the relay) serves the game at `/play/`: it is
+[d3wasm](https://github.com/gabrielcuvillier/d3wasm) (`web/d3wasm`) started by the Chosen web launcher. Pick
+your `base` folder (or the demo's `demo00.pk4`) once; the files stay in the browser, nothing is uploaded, and
+saves are kept there too. Online play in the browser isn't there yet.
+
 **Not in it:** bots (Doom 3 has none and its game code would need a whole bot system), Android, the
 dashboard's scores.
 
