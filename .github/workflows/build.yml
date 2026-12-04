@@ -89,7 +89,7 @@ jobs:
           cmake --build build/web -j4
           ls -la build/web
           VERSION=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' neo/framework/Chosen.cpp)
-          sh web/launcher/build-site. "$PWD/out/web" web/game.js "$VERSION" "$PWD/Doom3Chosen-$VERSION-web.zip" \
+          sh web/launcher/build-site.sh "$PWD/out/web" web/game.js "$VERSION" "$PWD/Doom3Chosen-$VERSION-web.zip" \
             build/web/d3wasm.js build/web/d3wasm.wasm
       - uses: actions/upload-artifact@v4
         with:
