@@ -81,6 +81,11 @@ static void Chosen_Command_f( const idCmdArgs &args ) {
 	Chosen_Command( argc, argv );
 }
 
+// the main menu's ONLINE window (below)
+static const int kMenuLobbies = 6;
+static void Chosen_MenuHost_f( const idCmdArgs &args );
+static void Chosen_MenuJoin_f( const idCmdArgs &args );
+
 void Chosen_EngineInit( void ) {
 	static const chosen_engine_t engine = {
 		CHOSEN_NAME, CHOSEN_VERSION, CHOSEN_PUBLIC_SERVER, "game/mp/d3dm1", 8,
@@ -115,7 +120,6 @@ static idCVar online_players( "online_players", "8", CVAR_SYSTEM | CVAR_ARCHIVE 
 
 #define CHOSEN_MENU_MARK "// Doom 3 Chosen " CHOSEN_VERSION " ONLINE window"
 #define CHOSEN_MENU_FILE "guis/mainmenu.gui"
-static const int kMenuLobbies = 6;
 
 static const char kMenuGui[] =
 	"\n" CHOSEN_MENU_MARK " (added at start, see Chosen.cpp; the original is in the game's pk4)\n"
