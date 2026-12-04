@@ -686,7 +686,7 @@ if (CORE)
         ${src_game}         # base game is added to core
         )
 
-    source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_core} ${src_sys_base} ${src_sys_core} ${src_game})
+    # Doom 3 Chosen: no IDE folders (the Chosen files live outside this tree) # source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_core} ${src_sys_base} ${src_sys_core} ${src_game})
 
     set_target_properties(${D3WASMBINARY} PROPERTIES COMPILE_FLAGS "-I${CMAKE_SOURCE_DIR}/game")
   else ()
@@ -696,7 +696,7 @@ if (CORE)
         ${src_sys_core}
         )
 
-    source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_core} ${src_sys_base} ${src_sys_core})
+    # Doom 3 Chosen: no IDE folders (the Chosen files live outside this tree) # source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_core} ${src_sys_base} ${src_sys_core})
 
     set_target_properties(${D3WASMBINARY} PROPERTIES COMPILE_DEFINITIONS "__DOOM_DLL__")
   endif ()
@@ -725,7 +725,7 @@ endif ()
 if (BASE)
   add_library(base SHARED ${src_game})
 
-  source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_game})
+  # Doom 3 Chosen: no IDE folders (the Chosen files live outside this tree) # source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_game})
 
   set_target_properties(base PROPERTIES PREFIX "")
   set_target_properties(base PROPERTIES COMPILE_DEFINITIONS "GAME_DLL")
