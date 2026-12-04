@@ -102,6 +102,7 @@ static void Chosen_Command_f( const idCmdArgs &args ) {
 static const int kMenuLobbies = 6;
 static void Chosen_MenuHost_f( const idCmdArgs &args );
 static void Chosen_MenuJoin_f( const idCmdArgs &args );
+static void Chosen_PolicyNext_f( const idCmdArgs &args );
 
 void Chosen_EngineInit( void ) {
 	static const chosen_engine_t engine = {
