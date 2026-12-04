@@ -404,6 +404,21 @@ static int IPSocket( const char *net_interface, int port, netadr_t *bound_to = N
 idPort::idPort
 ==================
 */
+#ifdef __EMSCRIPTEN__
+// Doom 3 Chosen, web version: browsers can't send UDP. An idPort is a socket of the in-page virtual UDP
+// (neo/chosen/webnet.cpp); the relay tunnel (netrelay.cpp, a WebSocket) carries it to the other players.
+// Every address is 127.0.0.1, only the port counts. netSocket is the virtual socket + 1 (0: none).
+#include "webnet.h"
+
+static void Web_Local( netadr_t &a, int port ) {
+	memset( &a, 0, sizeof( a ) );
+	a.type = NA_IP;
+	a.ip[0] = 127;
+	a.ip[3] = 1;
+	a.port = port;
+}
+#endif
+
 idPort::idPort() {
 	netSocket = 0;
 	memset( &bound_to, 0, sizeof( bound_to ) );
@@ -424,6 +439,14 @@ idPort::Close
 ==================
 */
 void idPort::Close() {
+#ifdef __EMSCRIPTEN__
+	if ( netSocket ) {
+		vnet_close( netSocket - 1 );
+		netSocket = 0;
+		memset( &bound_to, 0, sizeof( bound_to ) );
+	}
+	return;
+#endif
 	if ( netSocket ) {
 		close(netSocket);
 		netSocket = 0;
@@ -444,6 +467,16 @@ bool idPort::GetPacket( netadr_t &net_from, void *data, int &size, int maxSize )
 	if ( !netSocket ) {
 		return false;
 	}
+#ifdef __EMSCRIPTEN__
+	uint16_t fromPort;
+	ret = vnet_recvfrom( netSocket - 1, &fromPort, data, maxSize );
+	if ( ret <= 0 ) {
+		return false;
+	}
+	Web_Local( net_from, fromPort );
+	size = ret;
+	return true;
+#endif
 
 	fromlen = sizeof( from );
 	ret = recvfrom( netSocket, data, maxSize, 0, (struct sockaddr *) &from, (socklen_t *) &fromlen );
@@ -470,6 +503,9 @@ idPort::GetPacketBlocking
 ==================
 */
 bool idPort::GetPacketBlocking( netadr_t &net_from, void *data, int &size, int maxSize, int timeout ) {
+#ifdef __EMSCRIPTEN__
+	return GetPacket( net_from, data, size, maxSize );	// no blocking in a page
+#endif
 	fd_set				set;
 	struct timeval		tv;
 	int					ret;
@@ -533,6 +569,10 @@ void idPort::SendPacket( const netadr_t to, const void *data, int size ) {
 	if ( !netSocket ) {
 		return;
 	}
+#ifdef __EMSCRIPTEN__
+	vnet_sendto( netSocket - 1, to.port, data, size );
+	return;
+#endif
 
 	NetadrToSockadr( &to, &addr );
 
@@ -548,6 +588,19 @@ idPort::InitForPort
 ==================
 */
 bool idPort::InitForPort( int portNumber ) {
+#ifdef __EMSCRIPTEN__
+	int s = vnet_socket();
+	if ( s < 0 ) {
+		return false;
+	}
+	if ( vnet_bind( s, portNumber == PORT_ANY ? 0 : portNumber ) != 0 ) {
+		vnet_close( s );
+		return false;
+	}
+	netSocket = s + 1;
+	Web_Local( bound_to, vnet_port( s ) );
+	return true;
+#endif
 	netSocket = IPSocket( net_ip.GetString(), portNumber, &bound_to );
 	if ( netSocket <= 0 ) {
 		netSocket = 0;

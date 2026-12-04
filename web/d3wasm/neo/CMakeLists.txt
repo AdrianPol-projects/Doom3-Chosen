@@ -272,7 +272,8 @@ if (EMSCRIPTEN)
   set(ldflags "${ldflags} -lfs.js")     # Filesystem core functionality
   set(ldflags "${ldflags} -lmemfs.js")  # in-memory filesystem
   set(ldflags "${ldflags} -lidbfs.js")  # in-memory filesystem + idb persistency (used in pre.js for "web_user" folder)
-  set(ldflags "${ldflags} -lsockfs.js") # needed because of libc socket implementation (D3 use sockets)
+  set(ldflags "${ldflags} -lsockfs.js")
+  set(ldflags "${ldflags} -lwebsocket.js") # Doom 3 Chosen: the relay connection # needed because of libc socket implementation (D3 use sockets)
 endif ()
 
 # fallback for cmake versions without GNUInstallDirs
@@ -429,6 +430,12 @@ set(src_framework
     framework/Session_menu.cpp
     framework/Session.cpp
     framework/async/AsyncClient.cpp
+    framework/async/AsyncServer.cpp
+    # Doom 3 Chosen (the desktop version's files): lobbies, the ONLINE window, the in-page virtual UDP
+    ${CMAKE_SOURCE_DIR}/../../../neo/framework/Chosen.cpp
+    ${CMAKE_SOURCE_DIR}/../../../neo/chosen/chosen_online.cpp
+    ${CMAKE_SOURCE_DIR}/../../../neo/chosen/netrelay.cpp
+    ${CMAKE_SOURCE_DIR}/../../../neo/chosen/webnet.cpp
     framework/async/AsyncNetwork.cpp
     framework/async/MsgChannel.cpp
     framework/async/NetworkSystem.cpp
@@ -559,6 +566,7 @@ set(src_idlib
 add_globbed_headers(src_idlib "idlib")
 
 set(src_game
+    ${CMAKE_SOURCE_DIR}/../../../neo/chosen/ChosenBots.cpp
     game/AF.cpp
     game/AFEntity.cpp
     game/Actor.cpp
@@ -655,6 +663,8 @@ set(src_sys_core
 
 include_directories(${CMAKE_BINARY_DIR})
 include_directories(${CMAKE_SOURCE_DIR})
+# Doom 3 Chosen: "chosen/chosen_online.h" etc. (after d3wasm's own folders, which come first)
+include_directories(${CMAKE_SOURCE_DIR}/../../../neo ${CMAKE_SOURCE_DIR}/../../../neo/chosen)
 
 add_library(idlib STATIC ${src_idlib})
 

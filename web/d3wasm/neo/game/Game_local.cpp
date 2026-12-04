@@ -46,6 +46,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "Misc.h"
 #include "Trigger.h"
 
+#include "ChosenBots.h"
 #include "Game_local.h"
 
 #ifdef __EMSCRIPTEN__
@@ -2108,6 +2109,9 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 
 		// set the user commands for this frame
 		memcpy( usercmds, clientCmds, numClients * sizeof( usercmds[ 0 ] ) );
+
+		// Doom 3 Chosen: the bots' input (neo/chosen/ChosenBots.cpp)
+		ChosenBots_Think( usercmds );
 
 		// free old smoke particles
 		smokeParticles->FreeSmokes();

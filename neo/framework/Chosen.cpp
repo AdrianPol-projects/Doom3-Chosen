@@ -27,7 +27,7 @@ Console:
 #include "chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Doom 3 Chosen"
-#define CHOSEN_VERSION "1.3"
+#define CHOSEN_VERSION "1.4"
 #define CHOSEN_PUBLIC_SERVER "doom3.pi-mole.com"
 
 static idCVar online_server( "online_server", "", CVAR_SYSTEM | CVAR_ARCHIVE, "relay server for online lobbies (empty: " CHOSEN_PUBLIC_SERVER ")" );

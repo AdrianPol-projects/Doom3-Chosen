@@ -2026,12 +2026,19 @@ void Com_LocalizeGuis_f(const idCmdArgs& args) {
 idCommonLocal::InitCommands
 =================
 */
+// Doom 3 Chosen: lobbies, the ONLINE window (neo/framework/Chosen.cpp of the desktop version)
+void Chosen_EngineInit( void );
+void Chosen_EngineFrame( void );
+void Chosen_EngineShutdown( void );
+void Chosen_PatchMainMenu( void );
+
 void idCommonLocal::InitCommands(void) {
   cmdSystem->AddCommand("error", Com_Error_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "causes an error");
   cmdSystem->AddCommand("crash", Com_Crash_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "causes a crash");
   cmdSystem->AddCommand("freeze", Com_Freeze_f, CMD_FL_SYSTEM | CMD_FL_CHEAT,
                         "freezes the game for a number of seconds");
   cmdSystem->AddCommand("quit", Com_Quit_f, CMD_FL_SYSTEM, "quits the game");
+  Chosen_EngineInit();
   cmdSystem->AddCommand("exit", Com_Quit_f, CMD_FL_SYSTEM, "exits the game");
   cmdSystem->AddCommand("writeConfig", Com_WriteConfig_f, CMD_FL_SYSTEM, "writes a config file");
   cmdSystem->AddCommand("reloadEngine", Com_ReloadEngine_f, CMD_FL_SYSTEM,
@@ -2129,6 +2136,7 @@ void idCommonLocal::Frame(void) {
 
   // pump all the events
   Sys_GenerateEvents();
+  Chosen_EngineFrame();
 
   // write config file if anything changed
   WriteConfiguration();
@@ -2643,6 +2651,7 @@ idCommonLocal::Shutdown
 =================
 */
 void idCommonLocal::Shutdown(void) {
+  Chosen_EngineShutdown();
 #ifdef NOMT
 #else
   if ( async_timer ) {
@@ -2651,7 +2660,7 @@ void idCommonLocal::Shutdown(void) {
   }
 #endif
 
-  //idAsyncNetwork::server.Kill();
+  idAsyncNetwork::server.Kill();
   idAsyncNetwork::client.Shutdown();
 
   // save persistent console history
@@ -2848,6 +2857,9 @@ void idCommonLocal::InitGame(void) {
   LoadGameDLL();
 
   PrintLoadingMessage(common->GetLanguageDict()->GetString("#str_04351"));
+
+  // Doom 3 Chosen: the main menu with its ONLINE window
+  Chosen_PatchMainMenu();
 
   // init the session
   session->Init();

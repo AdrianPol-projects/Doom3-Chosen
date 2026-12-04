@@ -61,7 +61,10 @@ open ports. Doom 3 lets players in only while the server waits or between maps, 
 **In a web browser:** every Doom 3 Chosen server (the relay) serves the game at `/play/`: it is
 [d3wasm](https://github.com/gabrielcuvillier/d3wasm) (`web/d3wasm`) started by the Chosen web launcher. Pick
 your `base` folder (or the demo's `demo00.pk4`) once; the files stay in the browser, nothing is uploaded, and
-saves are kept there too. Online play in the browser isn't there yet.
+saves are kept there too. The browser version has the same ONLINE window, private lobbies and bots as the
+desktop one, and plays with desktop players: Doom 3's own server (which d3wasm had left out) is back in, and its
+sockets are the page's in-memory sockets (`neo/chosen/webnet.cpp`), which the relay tunnel carries over the
+server's WebSocket.
 
 **Bots:** the host types `addbot` (or `addbot 3`) in the console, `kickbots` sends them away, `bot_skill 0-3`
 sets how well they aim. A lobby's bot count adds them when the game starts, and they come back after every
