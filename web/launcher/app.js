@@ -14,7 +14,7 @@
 //   needed         [{ test: /(^|\/)pak0\.pk3$/i, name: "baseq3/pak0.pk3" }] - at least one must be there
 //   folder(path)   optional: the folder a picked file belongs in (for files picked without folders)
 //   extra          [{ url: "zz-chosen.pk3", path: "/quake3/baseq3/zz-chosen.pk3" }] - from the server
-//   args           ["+set", "fs_basepath", "/quake3", ...]
+//   args           ["+set", "fs_basepath", "/quake3", ...], or argsFor(files): from the player's files
 //   help           HTML: which files to pick
 
 'use strict';
@@ -132,7 +132,7 @@ $('play').onclick = async function () {
         document.documentElement.requestFullscreen().catch(function () {});
     factory({
         canvas: canvas,
-        arguments: G.args || [],
+        arguments: G.argsFor ? G.argsFor(keys) : (G.args || []),
         notbloodServer: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
         locateFile: function (file) { return file + '?v=__BUILD__'; },
         print: function (s) { console.log(s); },

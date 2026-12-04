@@ -75,6 +75,8 @@ idAsyncServer::idAsyncServer( void ) {
 	serverId = 0;
 	serverDataChecksum = 0;
 	localClientNum = -1;
+	memset( isBot, 0, sizeof( isBot ) );
+	botsAfterMapChange = 0;
 	gameInitId = 0;
 	gameFrame = 0;
 	gameTime = 0;
@@ -290,7 +292,7 @@ void idAsyncServer::ExecuteMapChange( void ) {
 		// one to restart, the other one to set paks right ( with addon for instance )
 		// can fix by reconnecting without reloading and waiting for the server to tell..
 		for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
-			if ( clients[ i ].clientState >= SCS_PUREWAIT && i != localClientNum ) {
+			if ( clients[ i ].clientState >= SCS_PUREWAIT && !NoConnection( i ) ) {
 				msg.Init( msgBuf, sizeof( msgBuf ) );
 				msg.WriteByte( SERVER_RELIABLE_MESSAGE_RELOAD );
 				SendReliableMessage( i, msg );
@@ -307,6 +309,15 @@ void idAsyncServer::ExecuteMapChange( void ) {
 		return;
 	}
 	serverReloadingEngine = false;
+
+	// Doom 3 Chosen: the bots leave with the old map and come back on the new one
+	botsAfterMapChange = NumBots();
+	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+		if ( isBot[i] ) {
+			isBot[i] = false;
+			clients[i].clientState = SCS_FREE;
+		}
+	}
 
 	serverTime = 0;
 
@@ -325,7 +336,7 @@ void idAsyncServer::ExecuteMapChange( void ) {
 
 	// re-initialize all connected clients for the new map
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
-		if ( clients[i].clientState >= SCS_PUREWAIT && i != localClientNum ) {
+		if ( clients[i].clientState >= SCS_PUREWAIT && !NoConnection( i ) ) {
 
 			InitClient( i, clients[i].clientId, clients[i].clientRate );
 
@@ -345,6 +356,11 @@ void idAsyncServer::ExecuteMapChange( void ) {
 	} else {
 		game->SetLocalClient( -1 );
 	}
+
+	for ( i = 0; i < botsAfterMapChange; i++ ) {
+		AddBot();
+	}
+	botsAfterMapChange = 0;
 
 	if ( sessLocal.mapSpawnData.serverInfo.GetInt( "si_pure" ) ) {
 		// lock down the pak list
@@ -756,7 +772,7 @@ void idAsyncServer::DropClient( int clientNum, const char *reason ) {
 		return;
 	}
 
-	if ( client.clientState >= SCS_PUREWAIT && clientNum != localClientNum ) {
+	if ( client.clientState >= SCS_PUREWAIT && clientNum != localClientNum ) {	// a bot leaving: the others are told too
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.WriteByte( SERVER_RELIABLE_MESSAGE_DISCONNECT );
 		msg.WriteInt( clientNum );
@@ -785,7 +801,7 @@ idAsyncServer::SendReliableMessage
 ==================
 */
 void idAsyncServer::SendReliableMessage( int clientNum, const idBitMsg &msg ) {
-	if ( clientNum == localClientNum ) {
+	if ( NoConnection( clientNum ) ) {
 		return;
 	}
 	if ( !clients[ clientNum ].channel.SendReliableMessage( msg ) ) {
@@ -808,7 +824,7 @@ void idAsyncServer::CheckClientTimeouts( void ) {
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		serverClient_t &client = clients[i];
 
-		if ( i == localClientNum ) {
+		if ( NoConnection( i ) ) {
 			continue;
 		}
 
@@ -2438,6 +2454,18 @@ void idAsyncServer::RunFrame( void ) {
 		// sample input for the local client
 		LocalClientInput();
 
+		// Doom 3 Chosen: the bots' frames (their input comes from the game, chosen/ChosenBots.cpp)
+		for ( int b = 0; b < MAX_ASYNC_CLIENTS; b++ ) {
+			if ( isBot[b] ) {
+				usercmd_t &bc = userCmds[gameFrame & ( MAX_USERCMD_BACKUP - 1 )][b];
+				bc.gameFrame = gameFrame;
+				bc.gameTime = gameTime;
+				clients[b].gameFrame = gameFrame;
+				clients[b].gameTime = gameTime;
+				clients[b].lastPacketTime = serverTime;
+			}
+		}
+
 		// duplicate usercmds for clients if no new ones are available
 		DuplicateUsercmds( gameFrame, gameTime );
 
@@ -2459,7 +2487,7 @@ void idAsyncServer::RunFrame( void ) {
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		serverClient_t &client = clients[i];
 
-		if ( client.clientState == SCS_FREE || i == localClientNum ) {
+		if ( client.clientState == SCS_FREE || NoConnection( i ) ) {
 			continue;
 		}
 
@@ -2787,5 +2815,82 @@ void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const id
 		common->DPrintf( "download request: download %d paks, %d bytes\n", numActualPaks, totalDlSize );
 
 		serverPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
+	}
+}
+
+/*
+==================
+Doom 3 Chosen: bots
+
+A bot is a client slot like the host's own player (no connection), with "ui_bot" "1" in its user
+info: the game makes its input every frame (chosen/ChosenBots.cpp). Everybody sees it as a player.
+==================
+*/
+int idAsyncServer::NumBots( void ) const {
+	int n = 0;
+	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+		n += isBot[i] ? 1 : 0;
+	}
+	return n;
+}
+
+int idAsyncServer::AddBot( void ) {
+	static const char *const names[] = { "Bot Kane", "Bot Riker", "Bot Ash", "Bot Vex", "Bot Mara", "Bot Orin", "Bot Sable", "Bot Thane" };
+	int i, players = 0;
+
+	if ( !active ) {
+		return -1;
+	}
+	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+		if ( clients[i].clientState != SCS_FREE ) {
+			players++;
+		}
+	}
+	if ( players >= sessLocal.mapSpawnData.serverInfo.GetInt( "si_maxPlayers", "4" ) ) {
+		common->Printf( "no room for a bot (si_maxPlayers)\n" );
+		return -1;
+	}
+	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+		if ( clients[i].clientState == SCS_FREE && i != localClientNum ) {
+			break;
+		}
+	}
+	if ( i == MAX_ASYNC_CLIENTS ) {
+		return -1;
+	}
+
+	netadr_t noAddress;
+	memset( &noAddress, 0, sizeof( noAddress ) );
+	noAddress.type = NA_BAD;
+	idStr::Copynz( clients[i].guid, "BOT", sizeof( clients[i].guid ) );
+	isBot[i] = true;
+	InitClient( i, 0, 0 );
+	clients[i].channel.Init( noAddress, serverId );
+	clients[i].clientState = SCS_INGAME;
+
+	idDict info = *cvarSystem->MoveCVarsToDict( CVAR_USERINFO );
+	info.Set( "ui_name", names[( i + NumBots() ) % ( sizeof( names ) / sizeof( names[0] ) )] );
+	info.Set( "ui_bot", "1" );
+	info.Set( "ui_ready", "Ready" );
+	info.Set( "ui_spectate", "Play" );
+	info.Set( "ui_team", ( NumBots() & 1 ) ? "Blue" : "Red" );
+	sessLocal.mapSpawnData.userInfo[i] = info;
+	const idDict *gameInfo = game->SetUserInfo( i, info, false, true );
+	if ( gameInfo ) {
+		sessLocal.mapSpawnData.userInfo[i] = *gameInfo;
+	}
+	SendUserInfoBroadcast( i, sessLocal.mapSpawnData.userInfo[i], true );
+	game->ServerClientBegin( i );
+	common->Printf( "%s joined the game\n", sessLocal.mapSpawnData.userInfo[i].GetString( "ui_name" ) );
+	return i;
+}
+
+void idAsyncServer::KickBots( void ) {
+	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+		if ( isBot[i] ) {
+			DropClient( i, "left" );
+			isBot[i] = false;
+			clients[i].clientState = SCS_FREE;
+		}
 	}
 }

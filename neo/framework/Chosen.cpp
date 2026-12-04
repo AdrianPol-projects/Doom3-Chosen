@@ -21,12 +21,13 @@ Console:
 #include "framework/Licensee.h"
 #include "framework/FileSystem.h"
 #include "framework/Session_local.h"
+#include "framework/async/AsyncNetwork.h"
 #include "ui/UserInterface.h"
 
 #include "chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Doom 3 Chosen"
-#define CHOSEN_VERSION "1.2"
+#define CHOSEN_VERSION "1.3"
 #define CHOSEN_PUBLIC_SERVER "doom3.pi-mole.com"
 
 static idCVar online_server( "online_server", "", CVAR_SYSTEM | CVAR_ARCHIVE, "relay server for online lobbies (empty: " CHOSEN_PUBLIC_SERVER ")" );
@@ -53,6 +54,25 @@ static int Chosen_GamePort( void ) {
 
 static void Chosen_HostStart( const char *map, int maxPlayers, int bots ) {
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, va( "si_gameType Deathmatch; si_maxPlayers %d; si_map %s; spawnServer\n", maxPlayers, map ) );
+	// the lobby's bots join once the map runs (spawnServer loads it before the next command)
+	for ( int i = 0; i < bots; i++ ) {
+		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "addbot\n" );
+	}
+}
+
+// Doom 3 Chosen: bots (framework/async/AsyncServer.cpp, chosen/ChosenBots.cpp)
+static void Chosen_AddBot_f( const idCmdArgs &args ) {
+	int n = args.Argc() > 1 ? atoi( args.Argv( 1 ) ) : 1;
+	if ( !idAsyncNetwork::server.IsActive() ) {
+		common->Printf( "addbot: host a multiplayer game first\n" );
+		return;
+	}
+	for ( int i = 0; i < n && idAsyncNetwork::server.AddBot() >= 0; i++ ) {
+	}
+}
+
+static void Chosen_KickBots_f( const idCmdArgs &args ) {
+	idAsyncNetwork::server.KickBots();
 }
 
 static void Chosen_ConnectTo( int port ) {
@@ -97,6 +117,8 @@ void Chosen_EngineInit( void ) {
 	for ( int i = 0; i < (int)( sizeof( commands ) / sizeof( commands[0] ) ); i++ ) {
 		cmdSystem->AddCommand( commands[i], Chosen_Command_f, CMD_FL_SYSTEM, "online lobbies (Doom 3 Chosen)" );
 	}
+	cmdSystem->AddCommand( "addbot", Chosen_AddBot_f, CMD_FL_SYSTEM, "addbot [count]: bots join the multiplayer game you host (bot_skill 0-3)" );
+	cmdSystem->AddCommand( "kickbots", Chosen_KickBots_f, CMD_FL_SYSTEM, "the bots leave the game" );
 	// the main menu's ONLINE window runs these
 	cmdSystem->AddCommand( "online_menu_host", Chosen_MenuHost_f, CMD_FL_SYSTEM, "host a lobby with the ONLINE window's settings" );
 	for ( int i = 0; i < kMenuLobbies; i++ ) {

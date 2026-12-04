@@ -922,6 +922,7 @@ set(src_game
 	game/Fx.cpp
 	game/GameEdit.cpp
 	game/Game_local.cpp
+	chosen/ChosenBots.cpp
 	game/Game_network.cpp
 	game/Item.cpp
 	game/IK.cpp
@@ -996,6 +997,7 @@ set(src_d3xp
 	d3xp/Fx.cpp
 	d3xp/GameEdit.cpp
 	d3xp/Game_local.cpp
+	chosen/ChosenBots.cpp
 	d3xp/Game_network.cpp
 	d3xp/Item.cpp
 	d3xp/IK.cpp

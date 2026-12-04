@@ -141,6 +141,11 @@ public:
 	int					GetPort( void ) const;
 	netadr_t			GetBoundAdr( void ) const;
 	bool				IsActive( void ) const { return active; }
+
+	// Doom 3 Chosen: bots (a client slot without a connection; the game makes their input, chosen/ChosenBots.cpp)
+	int					AddBot( void );			// its client number, -1: no room
+	void				KickBots( void );
+	int					NumBots( void ) const;
 	int					GetDelay( void ) const { return gameTimeResidual; }
 	int					GetOutgoingRate( void ) const;
 	int					GetIncomingRate( void ) const;
@@ -186,6 +191,9 @@ private:
 	int					serverId;					// server identification
 	int					serverDataChecksum;			// checksum of the data used by the server
 	int					localClientNum;				// local client on listen server
+	bool				isBot[MAX_ASYNC_CLIENTS];	// Doom 3 Chosen: bots
+	int					botsAfterMapChange;			// Doom 3 Chosen: bots to add again once the new map runs
+	bool				NoConnection( int clientNum ) const { return clientNum == localClientNum || isBot[clientNum]; }
 
 	challenge_t			challenges[MAX_CHALLENGES];	// to prevent invalid IPs from connecting
 	serverClient_t		clients[MAX_ASYNC_CLIENTS];	// clients

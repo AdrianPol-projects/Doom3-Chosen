@@ -63,8 +63,13 @@ open ports. Doom 3 lets players in only while the server waits or between maps, 
 your `base` folder (or the demo's `demo00.pk4`) once; the files stay in the browser, nothing is uploaded, and
 saves are kept there too. Online play in the browser isn't there yet.
 
-**Not in it:** bots (Doom 3 has none and its game code would need a whole bot system), Android, the
-dashboard's scores.
+**Bots:** the host types `addbot` (or `addbot 3`) in the console, `kickbots` sends them away, `bot_skill 0-3`
+sets how well they aim. A lobby's bot count adds them when the game starts, and they come back after every
+map change. They are simple Doom 3 Chosen bots (`neo/chosen/ChosenBots.cpp`): they fight the nearest enemy
+they can see and otherwise run around avoiding walls and drops; they don't pick up items on purpose or use
+the map's routes. Doom 3 and Resurrection of Evil both have them.
+
+**Not in it:** Android, the dashboard's scores, co-op saves (Doom 3's multiplayer has no co-op).
 
 ## Licenses
 
