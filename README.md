@@ -34,6 +34,8 @@ together (everybody needs the same version).
 - **Limits:** the server is a small Raspberry Pi, so it runs at most **4 public lobbies of this game at once**
   (and a limited number of players). When they are all taken, a new lobby says the server is busy: try again later.
   Whoever has the server's **key** (`online_key KEY`) can always host and connect, even when the public slots are full.
+  On the server's page the small **Key** button at the top takes the key: the page then also lists the priority
+  lobbies (hosted with the key), and the browser game started from that page uses the key too.
 
 **Careful:** Doom 3's own multiplayer code (from 2004) was never made safe against players who attack it on
 purpose. Public lobbies are open to strangers; with people you don't trust, use a password.

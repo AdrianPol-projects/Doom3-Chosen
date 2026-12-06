@@ -17,6 +17,7 @@
 //   args           ["+set", "fs_basepath", "/quake3", ...], or argsFor(files): from the player's files
 //   joinArgs(name) optional: the options that join an online lobby (default "+online_join name"); the
 //                  server's page links a lobby as play/?join=<lobby name>
+//   keyArgs(key)   optional: the options that set the server key (default "+online_key key")
 //   help           HTML: which files to pick
 
 'use strict';
@@ -30,6 +31,17 @@ function joinArgs() {
     name = name.replace(/[^A-Za-z0-9 _.\-]/g, '').slice(0, 24);
     if (!name) return [];
     return G.joinArgs ? G.joinArgs(name) : ['+online_join', name];
+}
+// the server key the server's page remembers (its Key button): lobbies hosted with it are priority lobbies
+function pageKey() {
+    var k = null;
+    try { k = JSON.parse(localStorage.getItem('nbl-key')); } catch (e) { /* none */ }
+    try { k = k || sessionStorage.getItem('nbl-key'); } catch (e) { /* none */ }
+    return typeof k === 'string' ? k.replace(/[^\x21-\x7e]/g, '').slice(0, 47) : '';
+}
+function keyArgs() {
+    var k = pageKey();
+    return !k ? [] : G.keyArgs ? G.keyArgs(k) : ['+online_key', k];
 }
 var DB_NAME = 'chosen-' + G.id;
 
@@ -143,7 +155,7 @@ $('play').onclick = async function () {
         document.documentElement.requestFullscreen().catch(function () {});
     factory({
         canvas: canvas,
-        arguments: (G.argsFor ? G.argsFor(keys) : (G.args || [])).concat(joinArgs()),
+        arguments: (G.argsFor ? G.argsFor(keys) : (G.args || [])).concat(keyArgs(), joinArgs()),
         notbloodServer: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
         locateFile: function (file) { return file + '?v=__BUILD__'; },
         print: function (s) { console.log(s); },
